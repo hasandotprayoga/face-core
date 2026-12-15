@@ -122,7 +122,7 @@ jobs:
           func main() { fmt.Println("facecore", facecore.Version()) }
           GO
           mkdir -p cmd/static-check && cp /tmp/main.go cmd/static-check/
-          CGO_ENABLED=1 go build -tags musl -ldflags '-linkmode external -extldflags "-static"' -o /tmp/static-check ./cmd/static-check
+          CGO_ENABLED=1 go build -buildvcs=false -tags musl -ldflags '-linkmode external -extldflags "-static"' -o /tmp/static-check ./cmd/static-check
           /tmp/static-check
           if ldd /tmp/static-check 2>&1 | grep -q "=>"; then echo "not static"; exit 1; fi
 
