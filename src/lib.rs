@@ -13,6 +13,7 @@ pub mod image;
 pub mod imaging;
 pub mod prelu;
 pub mod recognizer;
+pub mod report;
 pub mod resize;
 
 pub use config::Settings;

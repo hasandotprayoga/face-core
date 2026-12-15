@@ -1,6 +1,13 @@
 # face-core
 
-Face detection and 1:1 face verification in **pure Rust**: YuNet (detector) + SFace (128-d embedding), run with the [`tract`](https://github.com/sonos/tract) ONNX runtime. No OpenCV, no Python, no C libraries. It ships as a library crate (`face_core`) and a small CLI. With the `bundled-models` feature, both models are embedded in the binary.
+Face detection and 1:1 face verification in **pure Rust**: YuNet (detector) + SFace (128-d embedding), run with the [`tract`](https://github.com/sonos/tract) ONNX runtime. No OpenCV, no Python, no C libraries. With the `bundled-models` feature, both models are embedded in the binary.
+
+| Use it from | How |
+|---|---|
+| **Go** | `go get github.com/hasandotprayoga/face-core-go/facecore`: prebuilt for Linux (glibc/musl) and macOS, no Rust needed. Source in [`go/facecore`](go/facecore) |
+| **Any language with a C FFI** (C/C++, Python ctypes, Node ffi, Java JNA/Panama, C#, PHP FFI, ...) | [`ffi/`](ffi): static/shared library + [`face_core.h`](ffi/include/face_core.h) |
+| **Rust** | the `face_core` crate |
+| **Shell / any language via a process** | the `face-core` CLI (JSON on stdout) |
 
 The pipeline reproduces OpenCV 4.x `FaceDetectorYN` + `FaceRecognizerSF` closely enough that verification decisions match. See [Parity with OpenCV](#parity-with-opencv). Embeddings created by an OpenCV/Python service can therefore be verified with face-core, and the other way round.
 
@@ -62,6 +69,15 @@ When face-core is a git dependency, set `FACE_CORE_MODEL_DIR` to an **absolute**
 docker build -t face-core .        # static musl binary with embedded models, FROM scratch
 docker run --rm -v "$PWD/photos:/data:ro" face-core compare /data/a.jpg /data/b.jpg
 ```
+
+## C API
+
+`ffi/` builds `libface_core_ffi.a` / `.so` / `.dylib` (`cargo build --release -p face-core-ffi`, add `--features bundled-models` to embed the models). The header [`ffi/include/face_core.h`](ffi/include/face_core.h) documents the contract. In short:
+
+- `facecore_engine_new(config_json, &engine, &out_json)` and `facecore_engine_free(engine)`
+- `facecore_detect`, `facecore_embedding` (writes the exact float32 vector to your buffer), `facecore_compare`, `facecore_cosine`
+- Every call returns 0 (ok), 1 (face/input error such as `NO_FACE`) or 2 (internal error). Results and errors are JSON strings, freed with `facecore_string_free`.
+- Panics never cross the boundary. One engine can be used from many threads at once.
 
 ## Configuration
 
@@ -141,18 +157,22 @@ This is not legal advice. Before commercial use, get legal review, or replace SF
 
 Face embeddings are biometric data in many jurisdictions (for example GDPR art. 9, Indonesia's UU PDP). Get consent, encrypt stored embeddings, and keep retention to a minimum.
 
+## Releases
+
+Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`. It builds the C library for 6 platforms, tests the assembled Go distribution on Linux glibc, Alpine/musl (including a fully static binary) and macOS, then publishes it to [face-core-go](https://github.com/hasandotprayoga/face-core-go) with module tags such as `facecore/vX.Y.Z` and `linux-amd64/vX.Y.Z`. Publishing uses the deploy key in the `FACE_CORE_GO_DEPLOY_KEY` secret.
+
 ## Development
 
 ```bash
 sh scripts/download_models.sh
 cargo test --release            # model-dependent tests are skipped when ./models is missing
-cargo clippy --all-targets --features bundled-models,mimalloc
+cargo clippy --workspace --all-targets --features bundled-models,mimalloc
+make go-test                    # Go package (builds the C library first)
 ```
 
 Tests include bit-exactness checks for the fused PReLU (`tests/prelu_exact.rs`) and the optimised resize (`tests/resize_exact.rs`). Optimisations must not change outputs.
 
 ## Roadmap
 
-- C ABI (`cdylib`) for use from Go, Node or other languages
 - Optional libjpeg-turbo decoder behind a feature flag, for bit-exact decoding against OpenCV
 - Publish to crates.io once the model question is settled

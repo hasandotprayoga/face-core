@@ -1,6 +1,9 @@
+[workspace]
+members = ["ffi"]
+
 [package]
 name = "face-core"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "YuNet + SFace face detection and verification in pure Rust (tract), matching OpenCV's pipeline"
 license = "MIT OR Apache-2.0"
@@ -10,7 +13,7 @@ keywords = ["face-recognition", "face-detection", "onnx", "yunet", "sface"]
 categories = ["computer-vision"]
 # The ONNX models are not part of the crate; see README before publishing.
 publish = false
-exclude = ["models/", ".github/"]
+exclude = ["models/", ".github/", "ffi/", "go/"]
 
 [dependencies]
 anyhow = "1.0.105"

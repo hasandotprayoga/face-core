@@ -21,5 +21,11 @@ jobs:
             models
           key: ${{ runner.os }}-${{ hashFiles('Cargo.lock', 'scripts/models.lock') }}
       - run: sh scripts/download_models.sh
-      - run: cargo clippy --all-targets --features bundled-models,mimalloc -- -D warnings
+      - run: cargo clippy --workspace --all-targets --features bundled-models,mimalloc -- -D warnings
       - run: cargo test --release --features bundled-models
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: go/facecore/go.mod
+      - run: make header-check go-test
+      - run: cd go/example && go vet -tags facecore_local ./...

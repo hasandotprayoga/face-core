@@ -1,0 +1,158 @@
+# On a version tag (vX.Y.Z): build the C library for every platform, assemble the Go
+# distribution, test it on Linux (glibc + musl) and macOS, then publish it to face-core-go.
+# Manual runs (workflow_dispatch) build and verify without publishing.
+name: release
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # glibc 2.28: Debian 10+, Ubuntu 18.10+, RHEL 8+
+          - { platform: linux-amd64, target: x86_64-unknown-linux-gnu, zig: x86_64-unknown-linux-gnu.2.28 }
+          - { platform: linux-arm64, target: aarch64-unknown-linux-gnu, zig: aarch64-unknown-linux-gnu.2.28 }
+          - { platform: linux-amd64-musl, target: x86_64-unknown-linux-musl, zig: x86_64-unknown-linux-musl }
+          - { platform: linux-arm64-musl, target: aarch64-unknown-linux-musl, zig: aarch64-unknown-linux-musl }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: pip install cargo-zigbuild
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: release-${{ matrix.target }}-${{ hashFiles('Cargo.lock') }}
+      - run: cargo zigbuild --release --locked -p face-core-ffi --target ${{ matrix.zig }}
+      # Do not strip: stripping static archives broke linking on macOS.
+      - run: mkdir -p libs/${{ matrix.platform }} && cp target/${{ matrix.target }}/release/libface_core_ffi.a libs/${{ matrix.platform }}/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lib-${{ matrix.platform }}
+          path: libs
+
+  macos:
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: darwin-arm64, target: aarch64-apple-darwin }
+          - { platform: darwin-amd64, target: x86_64-apple-darwin }
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: release-${{ matrix.target }}-${{ hashFiles('Cargo.lock') }}
+      - run: cargo build --release --locked -p face-core-ffi --target ${{ matrix.target }}
+      - run: mkdir -p libs/${{ matrix.platform }} && cp target/${{ matrix.target }}/release/libface_core_ffi.a libs/${{ matrix.platform }}/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lib-${{ matrix.platform }}
+          path: libs
+
+  verify:
+    needs: [linux, macos]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-glibc, os: ubuntu-latest, container: "", tags: "" }
+          - { name: linux-musl, os: ubuntu-latest, container: "golang:1-alpine", tags: "musl" }
+          - { name: macos, os: macos-latest, container: "", tags: "" }
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+    steps:
+      - if: matrix.container != ''
+        run: apk add --no-cache gcc musl-dev git tar
+      - uses: actions/checkout@v4
+      - if: matrix.container == ''
+        uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lib-*
+          path: libs
+          merge-multiple: true
+      - name: Assemble and test the distribution as a consumer would use it
+        run: |
+          VERSION=${GITHUB_REF_NAME}
+          case "$VERSION" in v*.*.*) ;; *) VERSION=v0.0.0 ;; esac
+          sh scripts/assemble_go_dist.sh "$VERSION" libs dist
+          cd dist
+          go work init ./facecore ./darwin-arm64 ./darwin-amd64 ./linux-amd64 ./linux-arm64 ./linux-amd64-musl ./linux-arm64-musl
+          cd facecore
+          go vet -tags "${{ matrix.tags }}" ./...
+          go run ./cmd/facecore-models -dir "$RUNNER_TEMP/models"
+          FACECORE_MODEL_DIR="$RUNNER_TEMP/models" go test -tags "${{ matrix.tags }}" -count=1 -v ./...
+      - if: matrix.name == 'linux-musl'
+        name: Fully static binary
+        run: |
+          cd dist/facecore
+          cat > /tmp/main.go <<'GO'
+          package main
+
+          import (
+          	"fmt"
+
+          	"github.com/hasandotprayoga/face-core-go/facecore"
+          )
+
+          func main() { fmt.Println("facecore", facecore.Version()) }
+          GO
+          mkdir -p cmd/static-check && cp /tmp/main.go cmd/static-check/
+          CGO_ENABLED=1 go build -tags musl -ldflags '-linkmode external -extldflags "-static"' -o /tmp/static-check ./cmd/static-check
+          /tmp/static-check
+          if ldd /tmp/static-check 2>&1 | grep -q "=>"; then echo "not static"; exit 1; fi
+
+  publish:
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lib-*
+          path: libs
+          merge-multiple: true
+      - uses: actions/checkout@v4
+        with:
+          repository: hasandotprayoga/face-core-go
+          ssh-key: ${{ secrets.FACE_CORE_GO_DEPLOY_KEY }}
+          path: dist
+      - name: Commit and tag every module
+        run: |
+          VERSION=${GITHUB_REF_NAME}
+          sh scripts/assemble_go_dist.sh "$VERSION" libs dist
+          cd dist
+          git config user.name "face-core release"
+          git config user.email "face-core-release@users.noreply.github.com"
+          git add -A
+          git commit -m "release: ${VERSION} (face-core ${GITHUB_SHA})"
+          git tag "${VERSION}"
+          for m in facecore darwin-arm64 darwin-amd64 linux-amd64 linux-arm64 linux-amd64-musl linux-arm64-musl; do
+            git tag "${m}/${VERSION}"
+          done
+          git push origin HEAD --tags

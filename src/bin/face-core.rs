@@ -13,8 +13,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
-use face_core::config::{DETECTOR_NAME, DETECTOR_VERSION, EMBEDDING_DIM, MODEL_NAME, MODEL_VERSION};
-use face_core::{FaceEngine, FaceError, FaceResult, Settings, cosine_similarity};
+use face_core::{FaceEngine, FaceError, FaceResult, Settings, cosine_similarity, report};
 use serde_json::{Value, json};
 
 /// Face, embedding and elapsed milliseconds; or the domain error for this image.
@@ -38,27 +37,11 @@ fn ms(t: Instant) -> f64 {
 }
 
 fn payload(eng: &FaceEngine, res: &FaceResult) -> Value {
-    json!({
-        "image": {"width": res.image_width, "height": res.image_height},
-        "face": res.face.to_json(),
-        "faces_detected": res.all_faces.len(),
-        "quality": {
-            "face_width_px": (res.face.row[2] as f64 * 10.0).round() / 10.0,
-            "face_height_px": (res.face.row[3] as f64 * 10.0).round() / 10.0,
-            "blur_score": (res.blur_score * 100.0).round() / 100.0,
-            "blur_threshold": eng.cfg.blur_threshold,
-            "is_blurry": res.blur_score < eng.cfg.blur_threshold,
-        },
-    })
+    report::face_payload(&eng.cfg, res)
 }
 
 fn models() -> Value {
-    json!({
-        "detector": {"name": DETECTOR_NAME, "version": DETECTOR_VERSION},
-        "recognizer": {"name": MODEL_NAME, "version": MODEL_VERSION},
-        "dimensions": EMBEDDING_DIM,
-        "runtime": "face-core (tract)",
-    })
+    report::models_info()
 }
 
 fn analyze_file(eng: &FaceEngine, path: &str) -> Result<Analyzed> {
@@ -109,34 +92,22 @@ fn run(args: &[String]) -> Result<std::result::Result<Value, FaceError>> {
                 Some(i) => args.get(i + 1).context("missing threshold value")?.parse::<f64>()?,
                 None => eng.cfg.match_threshold,
             };
-            if !(-1.0..=1.0).contains(&thr) {
-                return Ok(Err(FaceError::new("INVALID_THRESHOLD", "Threshold harus di antara -1 dan 1.", 400)));
-            }
+            let thr = match report::check_threshold(thr) {
+                Ok(t) => t,
+                Err(e) => return Ok(Err(e)),
+            };
             let t0 = Instant::now();
             let mut out = Vec::new();
             for (key, path) in [("a", a), ("b", b)] {
                 match analyze_file(&eng, path)? {
                     Ok(r) => out.push(r),
-                    Err(mut e) => {
-                        e.message = format!("Gambar {}: {}", key.to_uppercase(), e.message);
-                        let mut d = e.details.take().unwrap_or(json!({}));
-                        d["image"] = json!(key);
-                        return Ok(Err(e.with_details(d)));
-                    }
+                    Err(e) => return Ok(Err(report::tag_image(e, key))),
                 }
             }
             let score = cosine_similarity(&out[0].1, &out[1].1).context("dimension mismatch")?;
-            Ok(Ok(json!({
-                "similarity": (score * 1e6).round() / 1e6,
-                "metric": "cosine",
-                "threshold": thr,
-                "match": score >= thr,
-                "status": if score >= thr { "MATCH" } else { "NO_MATCH" },
-                "image_a": payload(&eng, &out[0].0),
-                "image_b": payload(&eng, &out[1].0),
-                "models": models(),
-                "latency_ms": {"image_a": out[0].2, "image_b": out[1].2, "total": ms(t0)},
-            })))
+            let mut body = report::compare_payload(&eng.cfg, &out[0].0, &out[1].0, score, thr);
+            body["latency_ms"] = json!({"image_a": out[0].2, "image_b": out[1].2, "total": ms(t0)});
+            Ok(Ok(body))
         }
         "bench" => {
             let path = args.get(1).context("missing <image>")?;
