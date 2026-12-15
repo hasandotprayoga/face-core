@@ -1,0 +1,40 @@
+[package]
+name = "face-core"
+version = "0.1.0"
+edition = "2024"
+description = "YuNet + SFace face detection and verification in pure Rust (tract), matching OpenCV's pipeline"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/hasandotprayoga/face-core"
+readme = "README.md"
+keywords = ["face-recognition", "face-detection", "onnx", "yunet", "sface"]
+categories = ["computer-vision"]
+# The ONNX models are not part of the crate; see README before publishing.
+publish = false
+exclude = ["models/", ".github/"]
+
+[dependencies]
+anyhow = "1.0.105"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+jpeg-decoder = "0.3.2"
+mimalloc = { version = "0.1.52", optional = true }
+rayon = "1.12.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+tract-core = "0.23.11"
+tract-linalg = { version = "0.23.11", features = ["multithread-mm"] }
+tract-onnx = "0.23.11"
+
+[features]
+# Embed both ONNX models (~37 MB) into the binary, so no model files are needed at runtime.
+# Needs the files at build time: FACE_CORE_MODEL_DIR (default ./models), see build.rs.
+bundled-models = []
+# Faster allocator for the CLI binary (musl's malloc is slow).
+mimalloc = ["dep:mimalloc"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[dev-dependencies]
+rayon = "1.12.0"

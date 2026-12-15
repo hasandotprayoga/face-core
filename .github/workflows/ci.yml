@@ -1,0 +1,25 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+            models
+          key: ${{ runner.os }}-${{ hashFiles('Cargo.lock', 'scripts/models.lock') }}
+      - run: sh scripts/download_models.sh
+      - run: cargo clippy --all-targets --features bundled-models,mimalloc -- -D warnings
+      - run: cargo test --release --features bundled-models
