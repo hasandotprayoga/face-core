@@ -81,9 +81,9 @@ Or set `Config{ModelDir: "/models", NoDownload: true}`. For a fully static binar
 
 ## Licensing and privacy
 
-The code is MIT OR Apache-2.0, provided "AS IS" without warranty. The **model weights are third-party works, not distributed by face-core**, and have their own terms. Commercial use of the SFace weights is unconfirmed, because their training data is undocumented. Nothing is downloaded unless you accept their terms (`Config.AcceptModelLicenses`, `FACECORE_ACCEPT_MODEL_LICENSES=1` or `-accept-model-licenses`).
+The code is MIT OR Apache-2.0, provided "AS IS" without warranty. Version v0.2.0 is retracted because it downloaded the models without asking; use v0.3.0 or later. The **model weights are third-party works, not distributed by face-core**, and have their own terms. Commercial use of the SFace weights is unconfirmed, because their training data is undocumented. Nothing is downloaded unless you accept their terms (`Config.AcceptModelLicenses`, `FACECORE_ACCEPT_MODEL_LICENSES=1` or `-accept-model-licenses`).
 
-Read [DISCLAIMER.md](DISCLAIMER.md) (also in the `facecore` module): you are responsible for the model licenses, for biometric data protection (GDPR art. 9, Indonesia's UU PDP) and for the decisions you make with the results.
+Read [DISCLAIMER.md](DISCLAIMER.md) or [DISCLAIMER.id.md](DISCLAIMER.id.md) (Bahasa Indonesia; both are also in the `facecore` module): you are responsible for the model licenses, for biometric data protection (GDPR art. 9, Indonesia's UU PDP) and for the decisions you make with the results.
 
 ## Layout
 

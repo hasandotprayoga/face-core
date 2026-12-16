@@ -80,9 +80,14 @@ const DisclaimerURL = "https://github.com/hasandotprayoga/face-core/blob/main/DI
 // LicenseNotice explains why a download was refused and how to accept the model terms.
 const LicenseNotice = "the face models are third-party works and are not distributed by face-core. " +
 	"Commercial use of the SFace weights is unconfirmed (undocumented training data). " +
-	"Read DISCLAIMER.md (in the facecore module, or " + DisclaimerURL + ") and each model's terms; you alone are responsible for your use of them. " +
+	"Read DISCLAIMER.md or DISCLAIMER.id.md (in the facecore module, or " + DisclaimerURL + ") and each model's terms; you alone are responsible for your use of them. " +
 	"To download them anyway, set " + AcceptEnv + "=1 (Go: Config.AcceptModelLicenses, " +
 	"facecore-models: -accept-model-licenses), or provide the files yourself"
+
+// AcceptedNotice is printed by facecore-models before it downloads, also after acceptance.
+const AcceptedNotice = "NOTICE: you accepted the model terms. The face models are third-party works, " +
+	"not distributed by face-core; commercial use of the SFace weights is unconfirmed. " +
+	"You alone are responsible for your use of them. See DISCLAIMER.md / DISCLAIMER.id.md."
 
 // ErrLicenseNotAccepted is returned when a download is needed but the model terms were not accepted.
 var ErrLicenseNotAccepted = errors.New("facecore models: download refused: " + LicenseNotice)

@@ -11,7 +11,7 @@ Face detection and 1:1 face verification in **pure Rust**: YuNet (detector) + SF
 
 The pipeline reproduces OpenCV 4.x `FaceDetectorYN` + `FaceRecognizerSF` closely enough that verification decisions match. See [Parity with OpenCV](#parity-with-opencv). Embeddings created by an OpenCV/Python service can therefore be verified with face-core, and the other way round.
 
-> **Status: early (0.x).** The API may still change. The models are third-party works that face-core does not distribute: read [DISCLAIMER.md](DISCLAIMER.md) before using them, and before any commercial use.
+> **Status: early (0.x).** The API may still change. The models are third-party works that face-core does not distribute: read [DISCLAIMER.md](DISCLAIMER.md) ([Bahasa Indonesia](DISCLAIMER.id.md)) before using them, and before any commercial use.
 
 ## Quick start
 
@@ -126,7 +126,7 @@ Measured against a Python service built on OpenCV 4.14 (`cv2.FaceDetectorYN` / `
 | End-to-end embedding from file | cosine vs OpenCV: min 0.9953, mean 0.9992 |
 | Pair scores (1,891 pairs) | max score difference 0.029, **0 match/no-match decisions changed** at 0.363 |
 
-For production, still use **one** implementation for both enrolment and verification.
+These figures describe our own test set and are not a guarantee for your data (see [DISCLAIMER.md](DISCLAIMER.md), sections 4 and 5). For production, still use **one** implementation for both enrolment and verification.
 
 ### Bit-exact JPEG decoding (`libjpeg-turbo`)
 
@@ -149,7 +149,7 @@ Linux arm64 in Docker (2 vCPU), measured through a full HTTP stack. One compare 
 | Startup | 613 ms | **116 ms** |
 
 - **Use the `mimalloc` allocator in your binary**, especially with musl. musl's malloc made inference about 1.4× slower.
-- **Benchmark on your target platform.** On macOS, tract uses Apple's AMX matrix units, so Mac numbers are much faster than on Linux servers.
+- These are our measurements, not guarantees. **Benchmark on your target platform.** On macOS, tract uses Apple's AMX matrix units, so Mac numbers are much faster than on Linux servers.
 - Model load takes about 85 ms. The YuNet plan is compiled once per input shape (about 25 ms) and then cached.
 - `examples/stages.rs` and `examples/opprof.rs` profile time per pipeline stage and per model op.
 
@@ -168,7 +168,7 @@ This is not legal advice. Before commercial use, get legal review, or replace SF
 
 Face embeddings are biometric data in many jurisdictions (for example GDPR art. 9, Indonesia's UU PDP). Get consent, encrypt stored embeddings, and keep retention to a minimum.
 
-**[DISCLAIMER.md](DISCLAIMER.md)** sets out what the user of face-core (for example a company building a product with it) is responsible for: the model licenses, biometric data protection, and the accuracy of and decisions based on the results. The code is provided "AS IS", without warranty.
+**[DISCLAIMER.md](DISCLAIMER.md)** ([Bahasa Indonesia](DISCLAIMER.id.md)) sets out what the user of face-core (for example a company building a product with it) is responsible for: the model licenses, biometric data protection, and the accuracy of and decisions based on the results. The code is provided "AS IS", without warranty.
 
 ## Releases
 

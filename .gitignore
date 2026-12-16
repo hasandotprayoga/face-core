@@ -2,3 +2,6 @@ target/
 /models/
 .DS_Store
 go/facecore/lib/
+
+# Local notes, not for the repository
+/docs/legal-review/

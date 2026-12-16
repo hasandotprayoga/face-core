@@ -22,6 +22,9 @@ mkdir -p "$DEST/facecore"
   echo "require ("
   for p in $PLATFORMS; do echo "	$MOD/$p $VERSION"; done
   echo ")"
+  echo
+  echo "// Downloaded third-party models without asking the user to accept their terms."
+  echo "retract v0.2.0"
 } > "$DEST/facecore/go.mod"
 
 for p in $PLATFORMS; do
@@ -48,9 +51,9 @@ import "C"
 GO
 done
 
-cp "$ROOT/LICENSE-MIT" "$ROOT/LICENSE-APACHE" "$ROOT/DISCLAIMER.md" "$DEST/"
+cp "$ROOT/LICENSE-MIT" "$ROOT/LICENSE-APACHE" "$ROOT/DISCLAIMER.md" "$ROOT/DISCLAIMER.id.md" "$DEST/"
 # Also inside the facecore module, so it is in every user's module cache next to the code.
-cp "$ROOT/DISCLAIMER.md" "$DEST/facecore/"
+cp "$ROOT/DISCLAIMER.md" "$ROOT/DISCLAIMER.id.md" "$DEST/facecore/"
 cp "$ROOT/go/DIST_README.md" "$DEST/README.md"
 echo "$VERSION" > "$DEST/VERSION"
 echo "assembled $VERSION in $DEST"

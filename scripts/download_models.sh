@@ -14,13 +14,24 @@ sha256_of() {
   else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
 
+NOTICE_SHOWN=
 accepted() {
-  [ "${FACECORE_ACCEPT_MODEL_LICENSES:-}" = 1 ] && return 0
+  if [ "${FACECORE_ACCEPT_MODEL_LICENSES:-}" = 1 ]; then
+    # Shown on every download, also after acceptance, so nobody downloads unaware of the terms.
+    [ -n "$NOTICE_SHOWN" ] || cat >&2 <<'MSG'
+NOTICE: you accepted the model terms (FACECORE_ACCEPT_MODEL_LICENSES=1). The face models are
+third-party works, not distributed by face-core; commercial use of the SFace weights is unconfirmed.
+You alone are responsible for your use of them. See DISCLAIMER.md / DISCLAIMER.id.md.
+MSG
+    NOTICE_SHOWN=1
+    return 0
+  fi
   cat >&2 <<'MSG'
 Download refused: the face models are third-party works and are not distributed by face-core.
 Commercial use of the SFace weights is unconfirmed (undocumented training data).
-Read DISCLAIMER.md (https://github.com/hasandotprayoga/face-core/blob/main/DISCLAIMER.md)
-and each model's terms. You alone are responsible for your use of them.
+Read DISCLAIMER.md or DISCLAIMER.id.md (Bahasa Indonesia), at
+https://github.com/hasandotprayoga/face-core/blob/main/DISCLAIMER.md, and each model's terms.
+You alone are responsible for your use of them.
 To download anyway, run again with FACECORE_ACCEPT_MODEL_LICENSES=1.
 MSG
   return 1

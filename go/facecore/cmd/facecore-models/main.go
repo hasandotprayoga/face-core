@@ -19,7 +19,11 @@ func main() {
 	accept := flag.Bool("accept-model-licenses", false,
 		"I have read "+models.DisclaimerURL+" and accept the models' terms (or set "+models.AcceptEnv+"=1)")
 	flag.Parse()
-	if err := models.EnsureAccepted(context.Background(), *dir, *accept || models.AcceptedByEnv()); err != nil {
+	accepted := *accept || models.AcceptedByEnv()
+	if accepted && !models.Present(*dir) {
+		fmt.Fprintln(os.Stderr, models.AcceptedNotice)
+	}
+	if err := models.EnsureAccepted(context.Background(), *dir, accepted); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

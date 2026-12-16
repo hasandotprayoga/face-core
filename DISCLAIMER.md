@@ -1,5 +1,9 @@
 # Disclaimer and user responsibilities
 
+> This document is available in English (`DISCLAIMER.md`) and Indonesian
+> ([`DISCLAIMER.id.md`](DISCLAIMER.id.md)). Both versions are valid. In case of any difference in
+> interpretation, the Indonesian version prevails.
+
 face-core is source code for face detection and face verification. This document explains what the
 face-core project provides and what anyone who uses it (the "user", typically a company that builds a
 product or service with it) is responsible for. It adds to, and does not replace, the
@@ -26,7 +30,9 @@ automatic download in `facecore.New`) only fetch the files from their upstream s
 explicit request**. They refuse to download unless the user sets `FACECORE_ACCEPT_MODEL_LICENSES=1`
 (or the equivalent option). By doing so, the user confirms that they have read this document and
 the terms of each model, and that **they alone** decide whether they may use the models for their
-purpose.
+purpose. A user who does not accept these terms must not download or use the models through these
+tools. Versions of face-core before v0.3.0 downloaded the models without asking; they are retracted
+and should not be used.
 
 Known open questions (as of December 2026; check the current state yourself):
 
@@ -72,7 +78,14 @@ user is responsible for:
 - complying with any sector rules that apply to identity verification (for example financial
   services KYC regulations).
 
-## 5. Not legal advice
+## 5. Measurements are not guarantees
 
-This document describes how the project is provided. It is not legal advice. Obtain your own legal
-advice for your use case.
+Accuracy, parity and performance figures in the documentation were measured on the project's own
+test data and hardware. They describe those measurements only and are not a promise of results on
+the user's data or systems.
+
+## 6. Changes and not legal advice
+
+This document may be updated. The version included with the release of face-core that the user
+uses applies to that release. This document describes how the project is provided. It is not legal
+advice. Obtain your own legal advice for your use case.
