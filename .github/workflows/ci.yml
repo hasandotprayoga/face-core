@@ -31,6 +31,15 @@ jobs:
           cache-dependency-path: go/facecore/go.mod
       - run: make header-check go-test
       - run: cd go/example && go vet -tags facecore_local ./...
+      - name: C and Python examples (ffi/examples)
+        run: |
+          cargo build --release -p face-core-ffi
+          cc ffi/examples/compare.c -Iffi/include -Ltarget/release -lface_core_ffi -lm -ldl -lpthread -o /tmp/compare
+          python3 scripts/blank_png.py /tmp/blank.png
+          out=$(LD_LIBRARY_PATH=target/release /tmp/compare models /tmp/blank.png /tmp/blank.png 2>&1 || true)
+          echo "$out"; echo "$out" | grep -q NO_FACE
+          out=$(python3 ffi/examples/compare.py target/release/libface_core_ffi.so models /tmp/blank.png /tmp/blank.png)
+          echo "$out"; echo "$out" | grep -q NO_FACE
   jpeg-parity:
     # `libjpeg-turbo` feature: decoded pixels must be bit-identical to cv2.imdecode.
     runs-on: ubuntu-latest

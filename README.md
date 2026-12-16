@@ -13,34 +13,101 @@ The pipeline reproduces OpenCV 4.x `FaceDetectorYN` + `FaceRecognizerSF` closely
 
 > **Status: early (0.x).** The API may still change. The models are third-party works that face-core does not distribute: read [DISCLAIMER.md](DISCLAIMER.md) ([Bahasa Indonesia](DISCLAIMER.id.md)) before using them, and before any commercial use.
 
-## Quick start
+## 1. Get the models
+
+face-core needs two ONNX files (~37 MB) that it does **not** ship: they are third-party works with their own terms. Read [DISCLAIMER.md](DISCLAIMER.md) ([Bahasa Indonesia](DISCLAIMER.id.md)) first. The downloaders refuse to run until you accept those terms with `FACECORE_ACCEPT_MODEL_LICENSES=1` (or `-accept-model-licenses`). Every route below verifies the SHA-256 checksums pinned in [`scripts/models.lock`](scripts/models.lock).
 
 ```bash
-# Read DISCLAIMER.md first: the variable states that you accept the models' terms.
-FACECORE_ACCEPT_MODEL_LICENSES=1 sh scripts/download_models.sh   # into ./models, SHA-256 verified
-cargo run --release --bin face-core -- compare ktp.jpg selfie.jpg
+# a) With Go installed (no clone needed)
+go run github.com/hasandotprayoga/face-core-go/facecore/cmd/facecore-models@latest \
+    -accept-model-licenses -dir ./models
+
+# b) With curl only (no clone needed)
+curl -fsSLO https://raw.githubusercontent.com/hasandotprayoga/face-core/main/scripts/download_models.sh
+curl -fsSLO https://raw.githubusercontent.com/hasandotprayoga/face-core/main/scripts/models.lock
+FACECORE_ACCEPT_MODEL_LICENSES=1 sh download_models.sh ./models ./models.lock
+
+# c) From a clone of this repository (into ./models)
+FACECORE_ACCEPT_MODEL_LICENSES=1 sh scripts/download_models.sh
 ```
 
-```text
-face-core detect  <image>
-face-core embed   <image>
-face-core compare <image_a> <image_b> [--threshold 0.363]
-face-core bench   <image> [iterations]
+You can also download the two files yourself from the URLs in `scripts/models.lock`. The Go package can download them automatically on first use instead (`Config{AcceptModelLicenses: true}`).
+
+## 2. Use it
+
+### Command line (`face-core`)
+
+```bash
+cargo install facecore                 # installs the `face-core` command (needs Rust: https://rustup.rs)
+export MODEL_DIR=$PWD/models           # where the two .onnx files are (default: /models)
+
+face-core compare ktp.jpg selfie.jpg   # 1:1 verification of two photos
+face-core detect  photo.jpg            # the single face: box, landmarks, quality
+face-core embed   photo.jpg            # the same plus the 128-d embedding
+face-core bench   photo.jpg 30         # latency per stage
 ```
 
-Output is JSON. Errors are printed as `{"error": {"code", "message", "details"}}` and exit with code 2.
+Results are JSON on stdout. Shortened output of `compare` for two different people:
 
-### As a library
+```json
+{
+  "similarity": 0.135742,
+  "metric": "cosine",
+  "threshold": 0.363,
+  "match": false,
+  "status": "NO_MATCH",
+  "image_a": {
+    "image": {"width": 960, "height": 1200},
+    "face": {
+      "box": {"x": 510.7, "y": 224.7, "width": 160.4, "height": 208.7},
+      "landmarks": {"right_eye": {"x": 545.1, "y": 307.4}, "left_eye": {"x": 619.5, "y": 305.5},
+                    "nose_tip": {"x": 577.7, "y": 346.9}, "mouth_right": {"x": 555.3, "y": 375.8},
+                    "mouth_left": {"x": 619.9, "y": 376.3}},
+      "score": 0.9313
+    },
+    "faces_detected": 1,
+    "quality": {"face_width_px": 160.4, "face_height_px": 208.7, "blur_score": 2130.89,
+                "blur_threshold": 25.0, "is_blurry": false}
+  },
+  "image_b": { "...": "same fields as image_a" },
+  "models": {"detector": {"name": "yunet", "version": "2023mar"},
+             "recognizer": {"name": "sface", "version": "2021dec"},
+             "dimensions": 128, "runtime": "face-core (tract)"},
+  "latency_ms": {"image_a": 53.82, "image_b": 28.55, "total": 82.64}
+}
+```
 
-```toml
-[dependencies]
-facecore = "0.3"
+`status` is `MATCH` when `similarity >= threshold` (change it with `--threshold 0.4` or `FACE_MATCH_THRESHOLD`). When an image cannot be used, the command prints an error and exits with code 2:
+
+```json
+{"error": {"code": "NO_FACE", "message": "Gambar A: Tidak ada wajah terdeteksi pada gambar.", "details": {"image": "a"}}}
+```
+
+See [Error codes](#error-codes). Error messages are in Indonesian; use `code` in programs.
+
+### Go
+
+```bash
+go get github.com/hasandotprayoga/face-core-go/facecore@latest   # prebuilt, no Rust needed
+```
+
+```go
+eng, err := facecore.New(facecore.Config{ModelDir: "./models"}) // or AcceptModelLicenses: true to download
+res, err := eng.Compare(idCardPhoto, selfie)                     // res.Status: MATCH / NO_MATCH
+```
+
+Full guide (platforms, errors, Docker, static builds): [face-core-go README](https://github.com/hasandotprayoga/face-core-go#readme) and [pkg.go.dev](https://pkg.go.dev/github.com/hasandotprayoga/face-core-go/facecore).
+
+### Rust
+
+```bash
+cargo add facecore
 ```
 
 ```rust
 use facecore::{FaceEngine, Settings, cosine_similarity};
 
-// Load models from a directory (Settings::from_env reads MODEL_DIR and the variables below)...
+// Load the models from a directory (Settings::from_env() reads MODEL_DIR and the variables below)...
 let engine = FaceEngine::new(Settings { model_dir: "models".into(), ..Settings::default() })?;
 // ...or from bytes, or from the embedded copy with the `bundled-models` feature:
 // let engine = FaceEngine::from_bytes(settings, &yunet_onnx, &sface_onnx)?;
@@ -51,18 +118,49 @@ let score = cosine_similarity(&embedding, &stored_embedding).unwrap();
 let is_match = score >= engine.cfg.match_threshold;
 ```
 
-`FaceEngine` is `Send + Sync` and holds no global lock, so share one instance (for example in an `Arc`) across threads. Errors are `FaceError` values with a stable `code`, an HTTP-style `status` and `details`. See [Error codes](#error-codes).
+`FaceEngine` is `Send + Sync` and holds no global lock, so share one instance (for example in an `Arc`) across threads. Errors are `FaceError` values with a stable `code`, an HTTP-style `status` and `details`. See [Error codes](#error-codes). API reference: [docs.rs/facecore](https://docs.rs/facecore).
+
+### C, Python and other languages (C API)
+
+Build the library once (needs Rust):
+
+```bash
+git clone https://github.com/hasandotprayoga/face-core && cd face-core
+cargo build --release -p face-core-ffi   # target/release/libface_core_ffi.{a,so,dylib}
+```
+
+The header [`ffi/include/face_core.h`](ffi/include/face_core.h) documents the contract. In short:
+
+- `facecore_engine_new(config_json, &engine, &out_json)` and `facecore_engine_free(engine)`. The config is JSON, for example `{"model_dir": "./models"}`.
+- `facecore_detect`, `facecore_embedding` (writes the exact float32 vector to your buffer), `facecore_compare`, `facecore_cosine`.
+- Every call returns 0 (ok), 1 (face/input error such as `NO_FACE`) or 2 (internal error). Results and errors are the same JSON as the CLI (errors also carry an HTTP-style `status`), freed with `facecore_string_free`.
+- Panics never cross the boundary. One engine can be used from many threads at once.
+
+Complete, runnable examples:
+
+- **C**: [`ffi/examples/compare.c`](ffi/examples/compare.c)
+  ```bash
+  cc ffi/examples/compare.c -Iffi/include -Ltarget/release -lface_core_ffi -o compare   # Linux: add -lm -ldl -lpthread
+  DYLD_LIBRARY_PATH=target/release ./compare ./models a.jpg b.jpg                     # Linux: LD_LIBRARY_PATH
+  ```
+- **Python** (standard library `ctypes` only): [`ffi/examples/compare.py`](ffi/examples/compare.py), with a small `Engine` class you can copy
+  ```bash
+  python3 ffi/examples/compare.py target/release/libface_core_ffi.dylib ./models a.jpg b.jpg   # Linux: .so
+  # similarity 0.1357 -> NO_MATCH
+  ```
+
+Node (`ffi-napi`/`koffi`), Java (JNA/Panama), C# (P/Invoke) and PHP FFI follow the same pattern as the Python example.
 
 ### Embedding the models (`bundled-models`)
 
-The ONNX files (~37 MB) are **not** part of this repository. With `bundled-models`, `build.rs` reads them at compile time from `FACE_CORE_MODEL_DIR` (default `./models` in this crate):
+With the `bundled-models` feature, `build.rs` embeds both files at compile time from `FACE_CORE_MODEL_DIR` (default `./models` in this crate), so no model files are needed at runtime:
 
 ```bash
-FACECORE_ACCEPT_MODEL_LICENSES=1 sh scripts/download_models.sh /opt/face-models
 FACE_CORE_MODEL_DIR=/opt/face-models cargo build --release --features bundled-models
+cargo install facecore --features bundled-models   # with FACE_CORE_MODEL_DIR set to an absolute path
 ```
 
-When facecore is a dependency (from crates.io or git), set `FACE_CORE_MODEL_DIR` to an **absolute** path.
+When facecore is a dependency (from crates.io or git), set `FACE_CORE_MODEL_DIR` to an **absolute** path. The same feature exists for the C library: `cargo build --release -p face-core-ffi --features bundled-models`.
 
 ### Docker
 
@@ -71,15 +169,6 @@ When facecore is a dependency (from crates.io or git), set `FACE_CORE_MODEL_DIR`
 docker build --build-arg FACECORE_ACCEPT_MODEL_LICENSES=1 -t face-core .
 docker run --rm -v "$PWD/photos:/data:ro" face-core compare /data/a.jpg /data/b.jpg
 ```
-
-## C API
-
-`ffi/` builds `libface_core_ffi.a` / `.so` / `.dylib` (`cargo build --release -p face-core-ffi`, add `--features bundled-models` to embed the models). The header [`ffi/include/face_core.h`](ffi/include/face_core.h) documents the contract. In short:
-
-- `facecore_engine_new(config_json, &engine, &out_json)` and `facecore_engine_free(engine)`
-- `facecore_detect`, `facecore_embedding` (writes the exact float32 vector to your buffer), `facecore_compare`, `facecore_cosine`
-- Every call returns 0 (ok), 1 (face/input error such as `NO_FACE`) or 2 (internal error). Results and errors are JSON strings, freed with `facecore_string_free`.
-- Panics never cross the boundary. One engine can be used from many threads at once.
 
 ## Configuration
 
