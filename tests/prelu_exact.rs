@@ -31,6 +31,6 @@ fn fused_prelu_is_bit_identical() {
         inputs.push(Tensor::from_shape(&[1, 3, 112, 112], &v).unwrap());
     }
     for x in &inputs {
-        assert_eq!(run(tract_onnx::onnx(), path, x), run(face_core::prelu::onnx(), path, x));
+        assert_eq!(run(tract_onnx::onnx(), path, x), run(facecore::prelu::onnx(), path, x));
     }
 }

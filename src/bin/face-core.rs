@@ -13,7 +13,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
-use face_core::{FaceEngine, FaceError, FaceResult, Settings, cosine_similarity, report};
+use facecore::{FaceEngine, FaceError, FaceResult, Settings, cosine_similarity, report};
 use serde_json::{Value, json};
 
 /// Face, embedding and elapsed milliseconds; or the domain error for this image.

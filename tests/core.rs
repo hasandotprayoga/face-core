@@ -1,7 +1,7 @@
-use face_core::align::{WarpMode, similarity_transform, warp_affine};
-use face_core::engine::laplacian_variance;
-use face_core::resize::resize_area;
-use face_core::{BgrImage, FaceEngine, Settings, cosine_similarity};
+use facecore::align::{WarpMode, similarity_transform, warp_affine};
+use facecore::engine::laplacian_variance;
+use facecore::resize::resize_area;
+use facecore::{BgrImage, FaceEngine, Settings, cosine_similarity};
 
 const TEMPLATE: [[f32; 2]; 5] =
     [[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366], [41.5493, 92.3655], [70.7299, 92.2041]];
@@ -68,7 +68,7 @@ fn model_dir() -> String {
 
 fn engine() -> Option<FaceEngine> {
     let dir = &model_dir();
-    std::path::Path::new(dir).join(face_core::config::RECOGNIZER_FILE).exists().then(|| {
+    std::path::Path::new(dir).join(facecore::config::RECOGNIZER_FILE).exists().then(|| {
         FaceEngine::new(Settings { model_dir: dir.into(), ..Settings::default() }).expect("load models")
     })
 }

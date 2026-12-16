@@ -11,7 +11,7 @@ use std::ffi::{CStr, CString, c_char};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::ptr;
 
-use face_core::{FaceEngine, FaceError, Settings, cosine_similarity, report};
+use facecore::{FaceEngine, FaceError, Settings, cosine_similarity, report};
 use serde_json::{Value, json};
 
 #[cfg(feature = "mimalloc")]
@@ -231,8 +231,8 @@ pub unsafe extern "C" fn facecore_embedding(
     unsafe {
         guard(out_json, || {
             let eng = engine_ref(engine)?;
-            if out_embedding.is_null() || out_len < face_core::config::EMBEDDING_DIM {
-                return Err(internal("INVALID_ARGUMENT", format!("out_embedding must hold {} floats", face_core::config::EMBEDDING_DIM)));
+            if out_embedding.is_null() || out_len < facecore::config::EMBEDDING_DIM {
+                return Err(internal("INVALID_ARGUMENT", format!("out_embedding must hold {} floats", facecore::config::EMBEDDING_DIM)));
             }
             let (res, v) = eng.embedding_from_bytes(bytes(data, len)).map_err(face_err)?;
             std::slice::from_raw_parts_mut(out_embedding, v.len()).copy_from_slice(&v);

@@ -6,7 +6,7 @@ Face detection and 1:1 face verification in **pure Rust**: YuNet (detector) + SF
 |---|---|
 | **Go** | `go get github.com/hasandotprayoga/face-core-go/facecore`: prebuilt for Linux (glibc/musl) and macOS, no Rust needed. Source in [`go/facecore`](go/facecore) |
 | **Any language with a C FFI** (C/C++, Python ctypes, Node ffi, Java JNA/Panama, C#, PHP FFI, ...) | [`ffi/`](ffi): static/shared library + [`face_core.h`](ffi/include/face_core.h) |
-| **Rust** | the `face_core` crate |
+| **Rust** | [`facecore`](https://crates.io/crates/facecore) on crates.io (`cargo add facecore`) |
 | **Shell / any language via a process** | the `face-core` CLI (JSON on stdout) |
 
 The pipeline reproduces OpenCV 4.x `FaceDetectorYN` + `FaceRecognizerSF` closely enough that verification decisions match. See [Parity with OpenCV](#parity-with-opencv). Embeddings created by an OpenCV/Python service can therefore be verified with face-core, and the other way round.
@@ -34,11 +34,11 @@ Output is JSON. Errors are printed as `{"error": {"code", "message", "details"}}
 
 ```toml
 [dependencies]
-face-core = { git = "https://github.com/hasandotprayoga/face-core", tag = "v0.3.2" }
+facecore = "0.3"
 ```
 
 ```rust
-use face_core::{FaceEngine, Settings, cosine_similarity};
+use facecore::{FaceEngine, Settings, cosine_similarity};
 
 // Load models from a directory (Settings::from_env reads MODEL_DIR and the variables below)...
 let engine = FaceEngine::new(Settings { model_dir: "models".into(), ..Settings::default() })?;
@@ -62,7 +62,7 @@ FACECORE_ACCEPT_MODEL_LICENSES=1 sh scripts/download_models.sh /opt/face-models
 FACE_CORE_MODEL_DIR=/opt/face-models cargo build --release --features bundled-models
 ```
 
-When face-core is a git dependency, set `FACE_CORE_MODEL_DIR` to an **absolute** path.
+When facecore is a dependency (from crates.io or git), set `FACE_CORE_MODEL_DIR` to an **absolute** path.
 
 ### Docker
 
@@ -188,7 +188,3 @@ Tests include bit-exactness checks for the fused PReLU (`tests/prelu_exact.rs`) 
 ## Contributing
 
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Never include photos of real people or model weights. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Participation follows the [Code of Conduct](CODE_OF_CONDUCT.md).
-
-## Roadmap
-
-- Publish to crates.io (the crate contains no model weights; see [DISCLAIMER.md](DISCLAIMER.md))

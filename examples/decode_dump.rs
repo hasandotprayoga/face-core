@@ -6,7 +6,7 @@
 //! For every input `x`, writes `x.bgr` (raw interleaved BGR, row-major) and prints
 //! `x<TAB>width<TAB>height`, or `x<TAB>ERROR<TAB>code`.
 
-use face_core::{Settings, imaging::decode_image};
+use facecore::{Settings, imaging::decode_image};
 
 fn main() {
     let cfg = Settings::default();

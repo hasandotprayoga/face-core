@@ -2,18 +2,17 @@
 members = ["ffi"]
 
 [package]
-name = "face-core"
-version = "0.3.2"
+name = "facecore"
+version = "0.3.3"
 edition = "2024"
-description = "YuNet + SFace face detection and verification in pure Rust (tract), matching OpenCV's pipeline"
+description = "YuNet + SFace face detection and 1:1 verification in pure Rust (tract), matching OpenCV's pipeline. Models are not included."
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/hasandotprayoga/face-core"
 readme = "README.md"
 keywords = ["face-recognition", "face-detection", "onnx", "yunet", "sface"]
 categories = ["computer-vision"]
-# The ONNX models are not part of the crate; see README before publishing.
-publish = false
-exclude = ["models/", ".github/", "ffi/", "go/"]
+# The ONNX models are third-party works and never part of the crate (see DISCLAIMER.md).
+exclude = ["models/", "*.onnx", ".github/", "ffi/", "go/", "docs/", "Dockerfile", ".dockerignore", "Makefile", "scripts/assemble_go_dist.sh"]
 
 [dependencies]
 anyhow = "1.0.105"

@@ -9,7 +9,7 @@ use tract_onnx::prelude::*;
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 fn profile(name: &str, path: &str, shape: [usize; 4], ignore_shapes: bool) -> TractResult<()> {
-    let m = if std::env::var("NO_FUSE").is_ok() { tract_onnx::onnx() } else { face_core::prelu::onnx() }.with_ignore_output_shapes(ignore_shapes).with_ignore_value_info(ignore_shapes)
+    let m = if std::env::var("NO_FUSE").is_ok() { tract_onnx::onnx() } else { facecore::prelu::onnx() }.with_ignore_output_shapes(ignore_shapes).with_ignore_value_info(ignore_shapes)
         .model_for_path(path)?.with_input_fact(0, f32::fact(shape).into())?.into_optimized()?;
     let plan = m.into_runnable()?;
     let x = Tensor::zero::<f32>(&shape)?;

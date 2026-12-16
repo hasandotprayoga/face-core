@@ -1,6 +1,6 @@
 //! The optimised INTER_AREA resize must match the straightforward version bit for bit.
-use face_core::BgrImage;
-use face_core::resize::{resize_area, resize_area_par};
+use facecore::BgrImage;
+use facecore::resize::{resize_area, resize_area_par};
 
 struct Tap { di: usize, si: usize, alpha: f32 }
 

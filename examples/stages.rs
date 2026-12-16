@@ -1,6 +1,6 @@
 //! Time per pipeline stage (p50 over 30 runs).  cargo run --release --features mimalloc --example stages -- <img>...
 use std::time::Instant;
-use face_core::{FaceEngine, Settings, align::{align_crop, WarpMode}, resize::resize_area};
+use facecore::{FaceEngine, Settings, align::{align_crop, WarpMode}, resize::resize_area};
 
 #[cfg(feature = "mimalloc")]
 #[global_allocator]

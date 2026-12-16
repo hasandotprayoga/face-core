@@ -1,6 +1,6 @@
 [package]
 name = "face-core-ffi"
-version = "0.3.2"
+version = "0.3.3"
 edition = "2024"
 description = "C ABI for face-core (used by the Go package and other languages)"
 license = "MIT OR Apache-2.0"
@@ -11,15 +11,15 @@ name = "face_core_ffi"
 crate-type = ["staticlib", "cdylib"]
 
 [dependencies]
-face-core = { path = ".." }
+facecore = { path = "..", version = "0.3.3" }
 mimalloc = { version = "0.1.52", optional = true }
 serde_json = "1.0.157"
 
 [features]
 default = ["mimalloc"]
 # Embed both models in the library, so callers need no model files (FACE_CORE_MODEL_DIR at build time).
-bundled-models = ["face-core/bundled-models"]
+bundled-models = ["facecore/bundled-models"]
 # Bit-exact JPEG decoding against OpenCV (needs libjpeg-turbo or CMake at build time).
-libjpeg-turbo = ["face-core/libjpeg-turbo"]
+libjpeg-turbo = ["facecore/libjpeg-turbo"]
 # Rust-side allocations only; does not replace the host program's malloc.
 mimalloc = ["dep:mimalloc"]

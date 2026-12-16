@@ -253,8 +253,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "face-core"
-version = "0.3.2"
+name = "face-core-ffi"
+version = "0.3.3"
+dependencies = [
+ "facecore",
+ "mimalloc",
+ "serde_json",
+]
+
+[[package]]
+name = "facecore"
+version = "0.3.3"
 dependencies = [
  "anyhow",
  "image",
@@ -268,15 +277,6 @@ dependencies = [
  "tract-linalg",
  "tract-onnx",
  "turbojpeg",
-]
-
-[[package]]
-name = "face-core-ffi"
-version = "0.3.2"
-dependencies = [
- "face-core",
- "mimalloc",
- "serde_json",
 ]
 
 [[package]]
