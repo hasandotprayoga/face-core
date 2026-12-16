@@ -34,7 +34,7 @@ Output is JSON. Errors are printed as `{"error": {"code", "message", "details"}}
 
 ```toml
 [dependencies]
-face-core = { git = "https://github.com/hasandotprayoga/face-core", tag = "v0.3.1" }
+face-core = { git = "https://github.com/hasandotprayoga/face-core", tag = "v0.3.2" }
 ```
 
 ```rust
