@@ -1,9 +1,9 @@
-//! face-core CLI.
+//! facecore CLI.
 //!
-//!   face-core detect  <image>
-//!   face-core embed   <image>
-//!   face-core compare <image_a> <image_b> [--threshold 0.363]
-//!   face-core bench   <image> [iterations]
+//!   facecore detect  <image>
+//!   facecore embed   <image>
+//!   facecore compare <image_a> <image_b> [--threshold 0.363]
+//!   facecore bench   <image> [iterations]
 //!
 //! Output is JSON on stdout. Errors use the Python service's `{"error": {...}}` shape and exit 2.
 //! Models come from $MODEL_DIR (default /models), or from the binary itself when built with

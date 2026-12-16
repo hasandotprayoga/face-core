@@ -7,7 +7,7 @@ Face detection and 1:1 face verification in **pure Rust**: YuNet (detector) + SF
 | **Go** | `go get github.com/hasandotprayoga/face-core-go/facecore`: prebuilt for Linux (glibc/musl) and macOS, no Rust needed. Source in [`go/facecore`](go/facecore) |
 | **Any language with a C FFI** (C/C++, Python ctypes, Node ffi, Java JNA/Panama, C#, PHP FFI, ...) | [`ffi/`](ffi): static/shared library + [`face_core.h`](ffi/include/face_core.h) |
 | **Rust** | [`facecore`](https://crates.io/crates/facecore) on crates.io (`cargo add facecore`) |
-| **Shell / any language via a process** | the `face-core` CLI (JSON on stdout) |
+| **Shell / any language via a process** | the `facecore` CLI (JSON on stdout) |
 
 The pipeline reproduces OpenCV 4.x `FaceDetectorYN` + `FaceRecognizerSF` closely enough that verification decisions match. See [Parity with OpenCV](#parity-with-opencv). Embeddings created by an OpenCV/Python service can therefore be verified with face-core, and the other way round.
 
@@ -35,16 +35,16 @@ You can also download the two files yourself from the URLs in `scripts/models.lo
 
 ## 2. Use it
 
-### Command line (`face-core`)
+### Command line (`facecore`)
 
 ```bash
-cargo install facecore                 # installs the `face-core` command (needs Rust: https://rustup.rs)
+cargo install facecore                 # installs the `facecore` command (needs Rust: https://rustup.rs)
 export MODEL_DIR=$PWD/models           # where the two .onnx files are (default: /models)
 
-face-core compare ktp.jpg selfie.jpg   # 1:1 verification of two photos
-face-core detect  photo.jpg            # the single face: box, landmarks, quality
-face-core embed   photo.jpg            # the same plus the 128-d embedding
-face-core bench   photo.jpg 30         # latency per stage
+facecore compare ktp.jpg selfie.jpg    # 1:1 verification of two photos
+facecore detect  photo.jpg             # the single face: box, landmarks, quality
+facecore embed   photo.jpg             # the same plus the 128-d embedding
+facecore bench   photo.jpg 30          # latency per stage
 ```
 
 Results are JSON on stdout. Shortened output of `compare` for two different people:
@@ -166,8 +166,8 @@ When facecore is a dependency (from crates.io or git), set `FACE_CORE_MODEL_DIR`
 
 ```bash
 # static musl binary with embedded models, FROM scratch (accepting the model terms, see DISCLAIMER.md)
-docker build --build-arg FACECORE_ACCEPT_MODEL_LICENSES=1 -t face-core .
-docker run --rm -v "$PWD/photos:/data:ro" face-core compare /data/a.jpg /data/b.jpg
+docker build --build-arg FACECORE_ACCEPT_MODEL_LICENSES=1 -t facecore .
+docker run --rm -v "$PWD/photos:/data:ro" facecore compare /data/a.jpg /data/b.jpg
 ```
 
 ## Configuration
