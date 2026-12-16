@@ -18,13 +18,6 @@ Requirements: `CGO_ENABLED=1` (the default when a C compiler is installed) and a
 | linux/amd64, linux/arm64 (musl) | Alpine: **build with `-tags musl`** |
 | darwin/arm64, darwin/amd64 | macOS 11+ |
 
-While this repository is private, Go needs access to it:
-
-```bash
-go env -w GOPRIVATE=github.com/hasandotprayoga/*
-git config --global url."git@github.com:".insteadOf "https://github.com/"   # or a token in ~/.netrc
-```
-
 ## Use
 
 ```go

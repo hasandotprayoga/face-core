@@ -185,6 +185,10 @@ make go-test                    # Go package (builds the C library first)
 
 Tests include bit-exactness checks for the fused PReLU (`tests/prelu_exact.rs`) and the optimised resize (`tests/resize_exact.rs`). Optimisations must not change outputs.
 
+## Contributing
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Never include photos of real people or model weights. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Participation follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Roadmap
 
-- Publish to crates.io once the model question is settled
+- Publish to crates.io (the crate contains no model weights; see [DISCLAIMER.md](DISCLAIMER.md))
