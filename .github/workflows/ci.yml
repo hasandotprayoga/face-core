@@ -29,3 +29,27 @@ jobs:
           cache-dependency-path: go/facecore/go.mod
       - run: make header-check go-test
       - run: cd go/example && go vet -tags facecore_local ./...
+  jpeg-parity:
+    # `libjpeg-turbo` feature: decoded pixels must be bit-identical to cv2.imdecode.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ runner.os }}-jpeg-${{ hashFiles('Cargo.lock') }}
+      - run: sudo apt-get update && sudo apt-get install -y nasm
+      - run: cargo clippy --workspace --all-targets --features libjpeg-turbo,mimalloc -- -D warnings
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install opencv-python-headless pillow numpy
+      - run: |
+          python scripts/jpeg_parity.py gen /tmp/jpeg
+          cargo run --release --example decode_dump --features libjpeg-turbo -- /tmp/jpeg/*.jpg > /tmp/jpeg/rust.tsv
+          python scripts/jpeg_parity.py compare /tmp/jpeg --exact

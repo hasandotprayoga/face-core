@@ -95,6 +95,7 @@ pub fn decode_image(data: &[u8], cfg: &Settings) -> Result<BgrImage, FaceError> 
 /// JPEG via `jpeg-decoder` (libjpeg-style integer IDCT and fancy upsampling): about 3x closer
 /// to OpenCV's libjpeg-turbo output than zune-jpeg. EXIF orientation is applied like
 /// `cv2.imdecode(IMREAD_COLOR)` does.
+#[cfg(not(feature = "libjpeg-turbo"))]
 fn decode_jpeg(data: &[u8]) -> Result<image::DynamicImage, FaceError> {
     use jpeg_decoder::PixelFormat;
     let mut dec = jpeg_decoder::Decoder::new(Cursor::new(data));
@@ -110,19 +111,53 @@ fn decode_jpeg(data: &[u8]) -> Result<image::DynamicImage, FaceError> {
             image::DynamicImage::ImageLuma16(image::ImageBuffer::from_raw(w, h, v).ok_or_else(bad)?)
         }
         PixelFormat::CMYK32 => {
-            // Adobe CMYK JPEGs are stored inverted; libjpeg-turbo/OpenCV convert as R = C*K/255.
-            let rgb: Vec<u8> = px
-                .chunks_exact(4)
-                .flat_map(|p| {
-                    let k = p[3] as u32;
-                    [(p[0] as u32 * k / 255) as u8, (p[1] as u32 * k / 255) as u8, (p[2] as u32 * k / 255) as u8]
-                })
-                .collect();
-            image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(w, h, rgb).ok_or_else(bad)?)
+            // jpeg-decoder inverts CMYK/YCCK samples; libjpeg (and the formula below) keeps them as stored.
+            let raw: Vec<u8> = px.iter().map(|v| 255 - v).collect();
+            image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(w, h, cmyk_to_rgb(&raw)).ok_or_else(bad)?)
         }
     };
     if let Some(o) = dec.exif_data().and_then(image::metadata::Orientation::from_exif_chunk) {
         img.apply_orientation(o);
     }
     Ok(img)
+}
+
+/// JPEG via libjpeg-turbo, the decoder inside OpenCV, with the same settings as
+/// `cv2.imdecode(IMREAD_COLOR)`: accurate integer IDCT, fancy upsampling, warnings tolerated,
+/// CMYK/YCCK converted by OpenCV's own formula, EXIF orientation applied.
+#[cfg(feature = "libjpeg-turbo")]
+fn decode_jpeg(data: &[u8]) -> Result<image::DynamicImage, FaceError> {
+    use turbojpeg::{Colorspace, Decompressor, Image, PixelFormat};
+    let broken = |_| corrupt("Gambar rusak atau terpotong.");
+    let bad = || corrupt("Gambar rusak atau tidak dapat didekode.");
+    let mut dec = Decompressor::new().map_err(|_| bad())?;
+    // libjpeg emits a warning (not an error) for e.g. corrupt entropy data; OpenCV keeps the image.
+    dec.set_accept_warnings(true);
+    let header = dec.read_header(data).map_err(broken)?;
+    let (w, h) = (header.width, header.height);
+    let cmyk = matches!(header.colorspace, Colorspace::CMYK | Colorspace::YCCK);
+    let format = if cmyk { PixelFormat::CMYK } else { PixelFormat::RGB };
+    let mut px = vec![0u8; w * h * format.size()];
+    let out = Image { pixels: px.as_mut_slice(), width: w, pitch: w * format.size(), height: h, format };
+    dec.decompress(data, out).map_err(broken)?;
+    if cmyk {
+        px = cmyk_to_rgb(&px);
+    }
+    let mut img =
+        image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(w as u32, h as u32, px).ok_or_else(bad)?);
+    // Markers only (stops at the first scan), to read the EXIF orientation.
+    let mut meta = jpeg_decoder::Decoder::new(Cursor::new(data));
+    if meta.read_info().is_ok()
+        && let Some(o) = meta.exif_data().and_then(image::metadata::Orientation::from_exif_chunk)
+    {
+        img.apply_orientation(o);
+    }
+    Ok(img)
+}
+
+/// Adobe CMYK JPEGs are stored inverted. Same integer formula as OpenCV's
+/// `icvCvt_CMYK2BGR_8u_C4C3R`: R = K - ((255 - C) * K >> 8).
+fn cmyk_to_rgb(px: &[u8]) -> Vec<u8> {
+    let ch = |c: u8, k: u32| (k - (((255 - c as u32) * k) >> 8)) as u8;
+    px.chunks_exact(4).flat_map(|p| [ch(p[0], p[3] as u32), ch(p[1], p[3] as u32), ch(p[2], p[3] as u32)]).collect()
 }

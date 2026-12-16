@@ -27,6 +27,8 @@ thiserror = "2.0.21"
 tract-core = "0.23.11"
 tract-linalg = { version = "0.23.11", features = ["multithread-mm"] }
 tract-onnx = "0.23.11"
+# Links the system libjpeg-turbo via pkg-config, or builds it from source with CMake.
+turbojpeg = { version = "1.6.0", default-features = false, features = ["pkg-config", "cmake"], optional = true }
 
 [features]
 # Embed both ONNX models (~37 MB) into the binary, so no model files are needed at runtime.
@@ -34,6 +36,9 @@ tract-onnx = "0.23.11"
 bundled-models = []
 # Faster allocator for the CLI binary (musl's malloc is slow).
 mimalloc = ["dep:mimalloc"]
+# Decode JPEG with libjpeg-turbo (the decoder OpenCV uses) for bit-exact pixels against cv2.imdecode.
+# Needs a C toolchain, plus a system libjpeg-turbo (pkg-config) or CMake to build it.
+libjpeg-turbo = ["dep:turbojpeg"]
 
 [profile.release]
 lto = "thin"

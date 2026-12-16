@@ -119,11 +119,20 @@ Measured against a Python service built on OpenCV 4.14 (`cv2.FaceDetectorYN` / `
 | YuNet + post-processing + NMS | same face count, coordinates within 0.0001 px |
 | Alignment `warpAffine` | bit-exact |
 | SFace on the same crop | cosine 0.99999999999 |
-| JPEG decoding (`jpeg-decoder` vs libjpeg-turbo) | mean difference 0.03 levels, max 3. This is the only remaining source of difference |
+| JPEG decoding, default (`jpeg-decoder` vs libjpeg-turbo) | mean difference 0.03 levels, max 3. This is the only remaining source of difference |
+| JPEG decoding, `libjpeg-turbo` feature | **bit-exact** (72/72 synthetic JPEGs vs OpenCV 4.14 and 5.1: 4:4:4/4:2:2/4:2:0, progressive, grey, CMYK, restart markers, EXIF orientation) |
 | End-to-end embedding from file | cosine vs OpenCV: min 0.9953, mean 0.9992 |
 | Pair scores (1,891 pairs) | max score difference 0.029, **0 match/no-match decisions changed** at 0.363 |
 
 For production, still use **one** implementation for both enrolment and verification.
+
+### Bit-exact JPEG decoding (`libjpeg-turbo`)
+
+```bash
+cargo build --release --features libjpeg-turbo           # ffi: -p face-core-ffi --features libjpeg-turbo
+```
+
+Decodes JPEG with libjpeg-turbo, the library inside OpenCV, using the same settings as `cv2.imdecode(IMREAD_COLOR)`, so the remaining JPEG difference disappears. It is not pure Rust any more: by default libjpeg-turbo 3.1 is built from source and linked statically, which needs a C compiler and CMake (and `nasm` on x86_64 for SIMD; without it the build still works, just slower). Set `TURBOJPEG_SOURCE=pkg-config` to link a system libjpeg-turbo instead. Verify with `scripts/jpeg_parity.py` (CI runs it on every push).
 
 ## Performance
 
@@ -174,5 +183,4 @@ Tests include bit-exactness checks for the fused PReLU (`tests/prelu_exact.rs`) 
 
 ## Roadmap
 
-- Optional libjpeg-turbo decoder behind a feature flag, for bit-exact decoding against OpenCV
 - Publish to crates.io once the model question is settled
