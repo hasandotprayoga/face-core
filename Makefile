@@ -2,6 +2,7 @@
 #   make go-lib                 # models loaded at runtime (Config.ModelDir)
 #   make go-lib BUNDLED=1       # models embedded (needs ./models or FACE_CORE_MODEL_DIR)
 #   make go-test                # go test with race detector (-tags facecore_local)
+#   make models                 # needs FACECORE_ACCEPT_MODEL_LICENSES=1, see DISCLAIMER.md
 GOOS   := $(shell go env GOOS)
 GOARCH := $(shell go env GOARCH)
 LIBDIR := go/facecore/lib/$(GOOS)_$(GOARCH)

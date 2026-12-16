@@ -1,11 +1,14 @@
 # Static Go binary (no libc at runtime) using facecore built FROM SOURCE, with the models embedded.
 # Consumers of the prebuilt package do not need this: see go/DIST_README.md.
-# Build from the repository root:  docker build -f go/example/Dockerfile -t facecore-example .
+# Build from the repository root (read DISCLAIMER.md first):
+#   docker build --build-arg FACECORE_ACCEPT_MODEL_LICENSES=1 -f go/example/Dockerfile -t facecore-example .
 FROM rust:1-alpine AS rust
 RUN apk add --no-cache musl-dev curl
 WORKDIR /src
 COPY scripts scripts
-RUN sh scripts/download_models.sh /models scripts/models.lock
+# Models are third-party works: build with --build-arg FACECORE_ACCEPT_MODEL_LICENSES=1 after reading DISCLAIMER.md.
+ARG FACECORE_ACCEPT_MODEL_LICENSES
+RUN FACECORE_ACCEPT_MODEL_LICENSES=$FACECORE_ACCEPT_MODEL_LICENSES sh scripts/download_models.sh /models scripts/models.lock
 COPY Cargo.toml Cargo.lock build.rs ./
 COPY src src
 COPY ffi ffi

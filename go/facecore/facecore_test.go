@@ -2,6 +2,7 @@ package facecore
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	"image/color"
 	"image/png"
@@ -72,6 +73,23 @@ func TestInputErrors(t *testing.T) {
 	}
 	if _, err := eng.Compare(nil, blankPNG(t)); !IsCode(err, "EMPTY_FILE") || err.(*Error).Details["image"] != "a" {
 		t.Errorf("compare error should name image a: %v", err)
+	}
+}
+
+func TestNewRefusesDownloadWithoutAcceptance(t *testing.T) {
+	if HasBundledModels() {
+		t.Skip("library embeds the models; nothing is downloaded")
+	}
+	cache := t.TempDir() // empty user cache, so New would have to download
+	t.Setenv("HOME", cache)
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("LocalAppData", cache)
+	t.Setenv("FACECORE_MODEL_DIR", "")
+	t.Setenv("FACECORE_ACCEPT_MODEL_LICENSES", "")
+	_, err := New(Config{})
+	var fe *Error
+	if !errors.As(err, &fe) || fe.Code != "MODEL_LICENSE_NOT_ACCEPTED" {
+		t.Fatalf("got %v, want MODEL_LICENSE_NOT_ACCEPTED", err)
 	}
 }
 

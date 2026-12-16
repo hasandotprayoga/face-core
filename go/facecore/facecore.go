@@ -39,21 +39,26 @@ const EmbeddingDim = 128
 // for the meaning of each field.
 type Config struct {
 	// Directory with face_detection_yunet_2023mar.onnx and face_recognition_sface_2021dec.onnx.
-	// Empty: $FACECORE_MODEL_DIR, else the models are downloaded once (SHA-256 verified) to
-	// the user cache directory. For production, set it and provision the files yourself
-	// (see the models package), or set NoDownload.
+	// Empty: $FACECORE_MODEL_DIR, else the user cache directory, where the models are downloaded
+	// once (SHA-256 verified) if AcceptModelLicenses is set. For production, set it and provision
+	// the files yourself (see the models package), or set NoDownload.
 	ModelDir string `json:"model_dir,omitempty"`
 	// Never download models; New fails if they are missing.
-	NoDownload        bool    `json:"-"`
-	MaxUploadBytes    int     `json:"max_upload_bytes,omitempty"`
-	MinImageSide      int     `json:"min_image_side,omitempty"`
-	MaxImageSide      int     `json:"max_image_side,omitempty"`
-	MaxImagePixels    int64   `json:"max_image_pixels,omitempty"`
-	DetScoreThreshold float64 `json:"det_score_threshold,omitempty"`
-	DetNMSThreshold   float64 `json:"det_nms_threshold,omitempty"`
-	MinFacePx         float64 `json:"min_face_px,omitempty"`
-	BlurThreshold     float64 `json:"blur_threshold,omitempty"`
-	RejectBlurry      bool    `json:"reject_blurry,omitempty"`
+	NoDownload bool `json:"-"`
+	// Allows the automatic download. The models are third-party works not distributed by
+	// face-core; setting this (or $FACECORE_ACCEPT_MODEL_LICENSES=1) states that you have read
+	// https://github.com/hasandotprayoga/face-core/blob/main/DISCLAIMER.md and accept their terms.
+	// Without it, New returns MODEL_LICENSE_NOT_ACCEPTED when the models are missing.
+	AcceptModelLicenses bool    `json:"-"`
+	MaxUploadBytes      int     `json:"max_upload_bytes,omitempty"`
+	MinImageSide        int     `json:"min_image_side,omitempty"`
+	MaxImageSide        int     `json:"max_image_side,omitempty"`
+	MaxImagePixels      int64   `json:"max_image_pixels,omitempty"`
+	DetScoreThreshold   float64 `json:"det_score_threshold,omitempty"`
+	DetNMSThreshold     float64 `json:"det_nms_threshold,omitempty"`
+	MinFacePx           float64 `json:"min_face_px,omitempty"`
+	BlurThreshold       float64 `json:"blur_threshold,omitempty"`
+	RejectBlurry        bool    `json:"reject_blurry,omitempty"`
 	// Cosine threshold for a match; nil = 0.363 (OpenCV's SFace baseline, tune on your data).
 	MatchThreshold *float64 `json:"match_threshold,omitempty"`
 	// Threads used inside one image. 0 or 1 = single-threaded (best for busy servers).
@@ -165,7 +170,11 @@ func New(cfg Config) (*Engine, error) {
 			if cfg.NoDownload {
 				return nil, &Error{Code: "MODEL_ERROR", Message: "models not found in " + dir + " and NoDownload is set", Status: 500, Internal: true}
 			}
-			if err := models.Ensure(context.Background(), dir); err != nil {
+			err := models.EnsureAccepted(context.Background(), dir, cfg.AcceptModelLicenses || models.AcceptedByEnv())
+			if errors.Is(err, models.ErrLicenseNotAccepted) {
+				return nil, &Error{Code: "MODEL_LICENSE_NOT_ACCEPTED", Message: err.Error(), Status: 500, Internal: true}
+			}
+			if err != nil {
 				return nil, &Error{Code: "MODEL_ERROR", Message: err.Error(), Status: 500, Internal: true}
 			}
 		}

@@ -30,7 +30,9 @@ git config --global url."git@github.com:".insteadOf "https://github.com/"   # or
 ```go
 import "github.com/hasandotprayoga/face-core-go/facecore"
 
-eng, err := facecore.New(facecore.Config{}) // first run downloads the models (~37 MB) to the user cache
+// The models are third-party works, not part of face-core: read DISCLAIMER.md first.
+// AcceptModelLicenses allows the first run to download them (~37 MB) to the user cache.
+eng, err := facecore.New(facecore.Config{AcceptModelLicenses: true})
 if err != nil { log.Fatal(err) }
 defer eng.Close()
 
@@ -58,7 +60,7 @@ Do not rely on the automatic download in production. Put the models in your imag
 FROM golang:1 AS build
 WORKDIR /src
 COPY . .
-RUN go run github.com/hasandotprayoga/face-core-go/facecore/cmd/facecore-models -dir /models
+RUN go run github.com/hasandotprayoga/face-core-go/facecore/cmd/facecore-models -accept-model-licenses -dir /models
 RUN go build -o /app ./cmd/yourservice
 
 FROM gcr.io/distroless/base-debian12
@@ -75,13 +77,13 @@ Or set `Config{ModelDir: "/models", NoDownload: true}`. For a fully static binar
 `*facecore.Error{Code, Message, Status, Details, Internal}`:
 
 - **Input and face errors:** `EMPTY_FILE`, `FILE_TOO_LARGE`, `UNSUPPORTED_TYPE`, `CORRUPT_IMAGE`, `IMAGE_TOO_SMALL`, `IMAGE_TOO_LARGE`, `NO_FACE`, `MULTIPLE_FACES`, `FACE_TOO_SMALL`, `FACE_BLURRY`, `INVALID_THRESHOLD`.
-- **Setup errors** (`Internal == true`): `MODEL_ERROR`, `INVALID_CONFIG`, `ENGINE_CLOSED`.
+- **Setup errors** (`Internal == true`): `MODEL_ERROR`, `MODEL_LICENSE_NOT_ACCEPTED` (models missing and their terms not accepted), `INVALID_CONFIG`, `ENGINE_CLOSED`.
 
 ## Licensing and privacy
 
-The code is MIT OR Apache-2.0. The **model weights are not part of this repository** and have their own terms. Commercial use of the SFace weights is unconfirmed, because their training data is undocumented. Read [Models and licensing](https://github.com/hasandotprayoga/face-core#models-and-licensing) before commercial use.
+The code is MIT OR Apache-2.0, provided "AS IS" without warranty. The **model weights are third-party works, not distributed by face-core**, and have their own terms. Commercial use of the SFace weights is unconfirmed, because their training data is undocumented. Nothing is downloaded unless you accept their terms (`Config.AcceptModelLicenses`, `FACECORE_ACCEPT_MODEL_LICENSES=1` or `-accept-model-licenses`).
 
-Face embeddings are biometric data (GDPR art. 9, Indonesia's UU PDP): get consent, store them encrypted, never log them.
+Read [DISCLAIMER.md](DISCLAIMER.md) (also in the `facecore` module): you are responsible for the model licenses, for biometric data protection (GDPR art. 9, Indonesia's UU PDP) and for the decisions you make with the results.
 
 ## Layout
 

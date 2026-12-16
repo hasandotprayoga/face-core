@@ -104,7 +104,7 @@ jobs:
           go work init ./facecore ./darwin-arm64 ./darwin-amd64 ./linux-amd64 ./linux-arm64 ./linux-amd64-musl ./linux-arm64-musl
           cd facecore
           go vet -tags "${{ matrix.tags }}" ./...
-          go run ./cmd/facecore-models -dir "$RUNNER_TEMP/models"
+          go run ./cmd/facecore-models -accept-model-licenses -dir "$RUNNER_TEMP/models"
           FACECORE_MODEL_DIR="$RUNNER_TEMP/models" go test -tags "${{ matrix.tags }}" -count=1 -v ./...
       - if: matrix.name == 'linux-musl'
         name: Fully static binary

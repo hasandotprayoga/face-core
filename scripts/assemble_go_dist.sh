@@ -48,7 +48,9 @@ import "C"
 GO
 done
 
-cp "$ROOT/LICENSE-MIT" "$ROOT/LICENSE-APACHE" "$DEST/"
+cp "$ROOT/LICENSE-MIT" "$ROOT/LICENSE-APACHE" "$ROOT/DISCLAIMER.md" "$DEST/"
+# Also inside the facecore module, so it is in every user's module cache next to the code.
+cp "$ROOT/DISCLAIMER.md" "$DEST/facecore/"
 cp "$ROOT/go/DIST_README.md" "$DEST/README.md"
 echo "$VERSION" > "$DEST/VERSION"
 echo "assembled $VERSION in $DEST"

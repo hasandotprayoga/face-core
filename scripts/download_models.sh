@@ -1,7 +1,8 @@
 #!/bin/sh
 # Download pinned ONNX model weights and verify SHA-256 checksums.
-# Usage: scripts/download_models.sh [target_dir] [lock_file]
-# License notes: see README.md "Models and licensing" (SFace weights have an UNRESOLVED commercial-use question).
+# Usage: FACECORE_ACCEPT_MODEL_LICENSES=1 scripts/download_models.sh [target_dir] [lock_file]
+# The models are third-party works, not distributed by face-core. Read DISCLAIMER.md first
+# (SFace weights have an UNRESOLVED commercial-use question); setting the variable accepts their terms.
 set -eu
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 TARGET_DIR=${1:-"$SCRIPT_DIR/../models"}
@@ -13,12 +14,25 @@ sha256_of() {
   else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
 
+accepted() {
+  [ "${FACECORE_ACCEPT_MODEL_LICENSES:-}" = 1 ] && return 0
+  cat >&2 <<'MSG'
+Download refused: the face models are third-party works and are not distributed by face-core.
+Commercial use of the SFace weights is unconfirmed (undocumented training data).
+Read DISCLAIMER.md (https://github.com/hasandotprayoga/face-core/blob/main/DISCLAIMER.md)
+and each model's terms. You alone are responsible for your use of them.
+To download anyway, run again with FACECORE_ACCEPT_MODEL_LICENSES=1.
+MSG
+  return 1
+}
+
 grep -v '^#' "$LOCK_FILE" | grep -v '^[[:space:]]*$' | while read -r name sha url license; do
   dest="$TARGET_DIR/$name"
   if [ -f "$dest" ] && [ "$(sha256_of "$dest")" = "$sha" ]; then
     echo "ok (cached)  $name  [$license]"
     continue
   fi
+  accepted || exit 1
   echo "downloading  $name  [$license]"
   tmp="$dest.part"
   if command -v curl >/dev/null 2>&1; then curl -fsSL --retry 3 -o "$tmp" "$url"

@@ -20,7 +20,8 @@ jobs:
             target
             models
           key: ${{ runner.os }}-${{ hashFiles('Cargo.lock', 'scripts/models.lock') }}
-      - run: sh scripts/download_models.sh
+      # CI only tests the code; it does not ship the models (see DISCLAIMER.md).
+      - run: FACECORE_ACCEPT_MODEL_LICENSES=1 sh scripts/download_models.sh
       - run: cargo clippy --workspace --all-targets --features bundled-models,mimalloc -- -D warnings
       - run: cargo test --release --features bundled-models
       - uses: actions/setup-go@v5

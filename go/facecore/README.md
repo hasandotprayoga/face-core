@@ -1,9 +1,9 @@
 # facecore
 
-Go package for face detection and 1:1 face verification (YuNet + SFace), running in-process on a prebuilt native library. Installation, Docker usage and licensing: see the [repository README](../README.md).
+Go package for face detection and 1:1 face verification (YuNet + SFace), running in-process on a prebuilt native library. Installation, Docker usage and licensing: see the [repository README](../README.md). The models are third-party works, not distributed by face-core: read [DISCLAIMER.md](../DISCLAIMER.md) before downloading them.
 
 ```go
-eng, err := facecore.New(facecore.Config{})   // or Config{ModelDir: "/models", NoDownload: true}
+eng, err := facecore.New(facecore.Config{AcceptModelLicenses: true}) // see DISCLAIMER.md; or Config{ModelDir: "/models", NoDownload: true}
 defer eng.Close()
 
 emb, err := eng.Embedding(photo)              // Vector []float32 (128), Face, Quality

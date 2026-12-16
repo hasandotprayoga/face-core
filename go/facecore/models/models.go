@@ -1,7 +1,10 @@
 // Package models downloads and verifies the ONNX models used by facecore. It is pure Go (no
 // cgo), so it can also run in a Docker build step:
 //
-//	go run github.com/hasandotprayoga/face-core-go/facecore/cmd/facecore-models -dir /models
+//	FACECORE_ACCEPT_MODEL_LICENSES=1 go run github.com/hasandotprayoga/face-core-go/facecore/cmd/facecore-models -dir /models
+//
+// The models are third-party works with their own terms and are not distributed by face-core.
+// Downloading requires accepting them explicitly: see [LicenseNotice].
 package models
 
 import (
@@ -11,6 +14,7 @@ import (
 	"crypto/sha256"
 	_ "embed"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -66,9 +70,42 @@ func Present(dir string) bool {
 	return true
 }
 
-// Ensure downloads any missing or corrupt model into dir and verifies SHA-256 checksums.
-// Files are written to a temporary name and renamed, so concurrent callers are safe.
+// AcceptEnv is the environment variable that accepts the model licenses when set to "1".
+const AcceptEnv = "FACECORE_ACCEPT_MODEL_LICENSES"
+
+// DisclaimerURL documents the model terms and the user's responsibilities. The same file is
+// shipped as DISCLAIMER.md in the facecore module.
+const DisclaimerURL = "https://github.com/hasandotprayoga/face-core/blob/main/DISCLAIMER.md"
+
+// LicenseNotice explains why a download was refused and how to accept the model terms.
+const LicenseNotice = "the face models are third-party works and are not distributed by face-core. " +
+	"Commercial use of the SFace weights is unconfirmed (undocumented training data). " +
+	"Read DISCLAIMER.md (in the facecore module, or " + DisclaimerURL + ") and each model's terms; you alone are responsible for your use of them. " +
+	"To download them anyway, set " + AcceptEnv + "=1 (Go: Config.AcceptModelLicenses, " +
+	"facecore-models: -accept-model-licenses), or provide the files yourself"
+
+// ErrLicenseNotAccepted is returned when a download is needed but the model terms were not accepted.
+var ErrLicenseNotAccepted = errors.New("facecore models: download refused: " + LicenseNotice)
+
+// AcceptedByEnv reports whether $FACECORE_ACCEPT_MODEL_LICENSES is "1".
+func AcceptedByEnv() bool { return os.Getenv(AcceptEnv) == "1" }
+
+// Ensure is EnsureAccepted with acceptance read from $FACECORE_ACCEPT_MODEL_LICENSES.
 func Ensure(ctx context.Context, dir string) error {
+	return EnsureAccepted(ctx, dir, AcceptedByEnv())
+}
+
+// EnsureAccepted downloads any missing or corrupt model into dir and verifies SHA-256 checksums.
+// accepted states that the caller has read DisclaimerURL and accepts the models' terms; without
+// it, nothing is downloaded and ErrLicenseNotAccepted is returned (files already present and
+// valid are fine). Files are written to a temporary name and renamed, so concurrent callers are safe.
+func EnsureAccepted(ctx context.Context, dir string, accepted bool) error {
+	if Present(dir) {
+		return nil
+	}
+	if !accepted {
+		return ErrLicenseNotAccepted
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}

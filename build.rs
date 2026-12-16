@@ -20,7 +20,7 @@ fn main() {
         if !path.is_file() {
             panic!(
                 "feature `bundled-models`: {} not found.\n\
-                 Run scripts/download_models.sh <dir> and set FACE_CORE_MODEL_DIR=<dir> (absolute path).",
+                 Read DISCLAIMER.md, run FACECORE_ACCEPT_MODEL_LICENSES=1 scripts/download_models.sh <dir> and set FACE_CORE_MODEL_DIR=<dir> (absolute path).",
                 path.display()
             );
         }

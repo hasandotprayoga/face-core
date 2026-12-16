@@ -1,6 +1,7 @@
 // Command facecore-models downloads the facecore models and verifies their checksums.
+// The models are third-party works: read the disclaimer, then accept their terms explicitly.
 //
-//	go run github.com/hasandotprayoga/face-core-go/facecore/cmd/facecore-models -dir /models
+//	go run github.com/hasandotprayoga/face-core-go/facecore/cmd/facecore-models -accept-model-licenses -dir /models
 package main
 
 import (
@@ -15,8 +16,10 @@ import (
 func main() {
 	def, _ := models.CacheDir()
 	dir := flag.String("dir", def, "target directory")
+	accept := flag.Bool("accept-model-licenses", false,
+		"I have read "+models.DisclaimerURL+" and accept the models' terms (or set "+models.AcceptEnv+"=1)")
 	flag.Parse()
-	if err := models.Ensure(context.Background(), *dir); err != nil {
+	if err := models.EnsureAccepted(context.Background(), *dir, *accept || models.AcceptedByEnv()); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

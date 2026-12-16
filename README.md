@@ -11,12 +11,13 @@ Face detection and 1:1 face verification in **pure Rust**: YuNet (detector) + SF
 
 The pipeline reproduces OpenCV 4.x `FaceDetectorYN` + `FaceRecognizerSF` closely enough that verification decisions match. See [Parity with OpenCV](#parity-with-opencv). Embeddings created by an OpenCV/Python service can therefore be verified with face-core, and the other way round.
 
-> **Status: early (0.1).** The API may still change. Read [Models and licensing](#models-and-licensing) before any commercial use.
+> **Status: early (0.1).** The API may still change. The models are third-party works that face-core does not distribute: read [DISCLAIMER.md](DISCLAIMER.md) before using them, and before any commercial use.
 
 ## Quick start
 
 ```bash
-sh scripts/download_models.sh            # into ./models, SHA-256 verified
+# Read DISCLAIMER.md first: the variable states that you accept the models' terms.
+FACECORE_ACCEPT_MODEL_LICENSES=1 sh scripts/download_models.sh   # into ./models, SHA-256 verified
 cargo run --release --bin face-core -- compare ktp.jpg selfie.jpg
 ```
 
@@ -57,7 +58,7 @@ let is_match = score >= engine.cfg.match_threshold;
 The ONNX files (~37 MB) are **not** part of this repository. With `bundled-models`, `build.rs` reads them at compile time from `FACE_CORE_MODEL_DIR` (default `./models` in this crate):
 
 ```bash
-sh scripts/download_models.sh /opt/face-models
+FACECORE_ACCEPT_MODEL_LICENSES=1 sh scripts/download_models.sh /opt/face-models
 FACE_CORE_MODEL_DIR=/opt/face-models cargo build --release --features bundled-models
 ```
 
@@ -66,7 +67,8 @@ When face-core is a git dependency, set `FACE_CORE_MODEL_DIR` to an **absolute**
 ### Docker
 
 ```bash
-docker build -t face-core .        # static musl binary with embedded models, FROM scratch
+# static musl binary with embedded models, FROM scratch (accepting the model terms, see DISCLAIMER.md)
+docker build --build-arg FACECORE_ACCEPT_MODEL_LICENSES=1 -t face-core .
 docker run --rm -v "$PWD/photos:/data:ro" face-core compare /data/a.jpg /data/b.jpg
 ```
 
@@ -155,7 +157,7 @@ Linux arm64 in Docker (2 vCPU), measured through a full HTTP stack. One compare 
 
 The **code** in this repository is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
 
-The **model weights are not included** and have their own terms. `scripts/download_models.sh` fetches them from [opencv_zoo](https://github.com/opencv/opencv_zoo), pinned to one commit with SHA-256 checksums (`scripts/models.lock`):
+The **model weights are third-party works and are not distributed by face-core** (not in this repository, the crate, the Go modules or the prebuilt libraries). They have their own terms. `scripts/download_models.sh` and the Go downloader fetch them from [opencv_zoo](https://github.com/opencv/opencv_zoo), pinned to one commit with SHA-256 checksums (`scripts/models.lock`), and **refuse to download** unless you accept those terms with `FACECORE_ACCEPT_MODEL_LICENSES=1` (Go: `Config.AcceptModelLicenses` or `facecore-models -accept-model-licenses`):
 
 | Model | File license | Open question |
 |---|---|---|
@@ -166,6 +168,8 @@ This is not legal advice. Before commercial use, get legal review, or replace SF
 
 Face embeddings are biometric data in many jurisdictions (for example GDPR art. 9, Indonesia's UU PDP). Get consent, encrypt stored embeddings, and keep retention to a minimum.
 
+**[DISCLAIMER.md](DISCLAIMER.md)** sets out what the user of face-core (for example a company building a product with it) is responsible for: the model licenses, biometric data protection, and the accuracy of and decisions based on the results. The code is provided "AS IS", without warranty.
+
 ## Releases
 
 Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`. It builds the C library for 6 platforms, tests the assembled Go distribution on Linux glibc, Alpine/musl (including a fully static binary) and macOS, then publishes it to [face-core-go](https://github.com/hasandotprayoga/face-core-go) with module tags such as `facecore/vX.Y.Z` and `linux-amd64/vX.Y.Z`. Publishing uses the deploy key in the `FACE_CORE_GO_DEPLOY_KEY` secret.
@@ -173,7 +177,7 @@ Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`. It builds the C lib
 ## Development
 
 ```bash
-sh scripts/download_models.sh
+FACECORE_ACCEPT_MODEL_LICENSES=1 sh scripts/download_models.sh
 cargo test --release            # model-dependent tests are skipped when ./models is missing
 cargo clippy --workspace --all-targets --features bundled-models,mimalloc
 make go-test                    # Go package (builds the C library first)

@@ -1,10 +1,12 @@
 # Static Linux CLI (musl) with both models embedded, shipped in an empty image.
-#   docker build -t face-core .
+#   docker build --build-arg FACECORE_ACCEPT_MODEL_LICENSES=1 -t face-core .   (read DISCLAIMER.md first)
 FROM rust:1-alpine AS build
 RUN apk add --no-cache musl-dev curl
 WORKDIR /src
 COPY scripts scripts
-RUN sh scripts/download_models.sh /models scripts/models.lock
+# Models are third-party works: build with --build-arg FACECORE_ACCEPT_MODEL_LICENSES=1 after reading DISCLAIMER.md.
+ARG FACECORE_ACCEPT_MODEL_LICENSES
+RUN FACECORE_ACCEPT_MODEL_LICENSES=$FACECORE_ACCEPT_MODEL_LICENSES sh scripts/download_models.sh /models scripts/models.lock
 COPY Cargo.toml Cargo.lock build.rs ./
 COPY src src
 # Small Docker VMs (2-3 GB) get OOM-killed by LTO + parallel rustc jobs; trade a little speed for memory.
