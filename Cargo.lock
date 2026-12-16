@@ -254,7 +254,7 @@ dependencies = [
 
 [[package]]
 name = "face-core-ffi"
-version = "0.3.4"
+version = "0.3.5"
 dependencies = [
  "facecore",
  "mimalloc",
@@ -263,7 +263,7 @@ dependencies = [
 
 [[package]]
 name = "facecore"
-version = "0.3.4"
+version = "0.3.5"
 dependencies = [
  "anyhow",
  "image",
