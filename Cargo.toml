@@ -3,7 +3,7 @@ members = ["ffi"]
 
 [package]
 name = "facecore"
-version = "0.3.3"
+version = "0.3.4"
 edition = "2024"
 description = "YuNet + SFace face detection and 1:1 verification in pure Rust (tract), matching OpenCV's pipeline. Models are not included."
 license = "MIT OR Apache-2.0"
