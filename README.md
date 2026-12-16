@@ -11,7 +11,7 @@ Face detection and 1:1 face verification in **pure Rust**: YuNet (detector) + SF
 
 The pipeline reproduces OpenCV 4.x `FaceDetectorYN` + `FaceRecognizerSF` closely enough that verification decisions match. See [Parity with OpenCV](#parity-with-opencv). Embeddings created by an OpenCV/Python service can therefore be verified with face-core, and the other way round.
 
-> **Status: early (0.1).** The API may still change. The models are third-party works that face-core does not distribute: read [DISCLAIMER.md](DISCLAIMER.md) before using them, and before any commercial use.
+> **Status: early (0.x).** The API may still change. The models are third-party works that face-core does not distribute: read [DISCLAIMER.md](DISCLAIMER.md) before using them, and before any commercial use.
 
 ## Quick start
 
@@ -34,7 +34,7 @@ Output is JSON. Errors are printed as `{"error": {"code", "message", "details"}}
 
 ```toml
 [dependencies]
-face-core = { git = "https://github.com/hasandotprayoga/face-core", tag = "v0.1.0" }
+face-core = { git = "https://github.com/hasandotprayoga/face-core", tag = "v0.3.0" }
 ```
 
 ```rust
