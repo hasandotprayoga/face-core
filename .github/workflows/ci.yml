@@ -9,11 +9,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
+          toolchain: stable
           components: rustfmt, clippy
-      - uses: actions/cache@v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -24,7 +25,7 @@ jobs:
       - run: FACECORE_ACCEPT_MODEL_LICENSES=1 sh scripts/download_models.sh
       - run: cargo clippy --workspace --all-targets --features bundled-models,mimalloc -- -D warnings
       - run: cargo test --release --features bundled-models
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
           cache-dependency-path: go/facecore/go.mod
@@ -34,11 +35,12 @@ jobs:
     # `libjpeg-turbo` feature: decoded pixels must be bit-identical to cv2.imdecode.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
+          toolchain: stable
           components: clippy
-      - uses: actions/cache@v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -46,7 +48,7 @@ jobs:
           key: ${{ runner.os }}-jpeg-${{ hashFiles('Cargo.lock') }}
       - run: sudo apt-get update && sudo apt-get install -y nasm
       - run: cargo clippy --workspace --all-targets --features libjpeg-turbo,mimalloc -- -D warnings
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: pip install opencv-python-headless pillow numpy
