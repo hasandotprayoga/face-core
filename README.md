@@ -85,6 +85,26 @@ Results are JSON on stdout. Shortened output of `compare` for two different peop
 
 See [Error codes](#error-codes). Error messages are in Indonesian; use `code` in programs.
 
+### HTTP server (`facecore serve`)
+
+For web apps in any language: the models are loaded once and every request is answered in tens of milliseconds, instead of starting a process per photo.
+
+```bash
+cargo install facecore --features server
+MODEL_DIR=$PWD/models facecore serve                    # http://127.0.0.1:8000 (--addr 0.0.0.0:8000 to expose it)
+
+curl -F file_a=@ktp.jpg -F file_b=@selfie.jpg http://127.0.0.1:8000/face/compare
+```
+
+| Endpoint | Multipart fields | Returns |
+|---|---|---|
+| `GET /health` | | models, threshold, limits |
+| `POST /face/detect` | `file`, `include_aligned=true` | the single face, quality, aligned face as base64 JPEG |
+| `POST /face/embedding` | `file`, `include_aligned=true` | the same plus the 128-d `embedding` (omitted with `EXPOSE_EMBEDDINGS=false`) |
+| `POST /face/compare` | `file_a`, `file_b`, `threshold?`, `include_aligned=true` | `similarity`, `MATCH` / `NO_MATCH`; both photos are processed in parallel |
+
+Errors are the same JSON and HTTP statuses as the CLI (`{"error": {"code": "NO_FACE", ...}}` with 422, see [Error codes](#error-codes)). Requests run in parallel on a fixed worker pool (`--concurrency`, or `MAX_CONCURRENCY`, default: number of CPUs); every [configuration](#configuration) variable applies. Photos stay in memory and are never written to disk; the log has method, path, status and latency only. On an Apple M2, a compare of two photos takes ~40-50 ms.
+
 ### Go
 
 ```bash
@@ -168,6 +188,7 @@ When facecore is a dependency (from crates.io or git), set `FACE_CORE_MODEL_DIR`
 # static musl binary with embedded models, FROM scratch (accepting the model terms, see DISCLAIMER.md)
 docker build --build-arg FACECORE_ACCEPT_MODEL_LICENSES=1 -t facecore .
 docker run --rm -v "$PWD/photos:/data:ro" facecore compare /data/a.jpg /data/b.jpg
+docker run --rm -p 8000:8000 facecore serve --addr 0.0.0.0:8000   # HTTP server
 ```
 
 ## Configuration

@@ -29,7 +29,14 @@ tract-onnx = "0.23.11"
 # Links the system libjpeg-turbo via pkg-config, or builds it from source with CMake.
 turbojpeg = { version = "1.6.0", default-features = false, features = ["pkg-config", "cmake"], optional = true }
 
+# Only for `facecore serve` (feature "server").
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "multipart", "tokio"], optional = true }
+base64 = { version = "0.23.1", optional = true }
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "net", "signal", "sync"], optional = true }
+
 [features]
+# `facecore serve`: an HTTP server that keeps the models loaded (axum + tokio).
+server = ["dep:axum", "dep:base64", "dep:tokio"]
 # Embed both ONNX models (~37 MB) into the binary, so no model files are needed at runtime.
 # Needs the files at build time: FACE_CORE_MODEL_DIR (default ./models), see build.rs.
 bundled-models = []

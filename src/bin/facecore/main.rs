@@ -4,10 +4,14 @@
 //!   facecore embed   <image>
 //!   facecore compare <image_a> <image_b> [--threshold 0.363]
 //!   facecore bench   <image> [iterations]
+//!   facecore serve   [--addr 127.0.0.1:8000] [--concurrency N]   (feature "server")
 //!
 //! Output is JSON on stdout. Errors use the Python service's `{"error": {...}}` shape and exit 2.
 //! Models come from $MODEL_DIR (default /models), or from the binary itself when built with
 //! `--features bundled-models`.
+
+#[cfg(feature = "server")]
+mod serve;
 
 use std::process::ExitCode;
 use std::time::Instant;
@@ -143,12 +147,62 @@ fn run(args: &[String]) -> Result<std::result::Result<Value, FaceError>> {
                 "latency_ms": {"decode": stat(d), "detect_align": stat(a), "embed": stat(e), "total": stat(t)},
             })))
         }
-        _ => bail!("usage: face-core <detect|embed> <image> | compare <a> <b> [--threshold T] | bench <image> [iters]"),
+        _ => bail!(
+            "usage: facecore <detect|embed> <image> | compare <a> <b> [--threshold T] | bench <image> [iters] | serve [--addr HOST:PORT] [--concurrency N]"
+        ),
     }
+}
+
+/// `--name VALUE` from the arguments, else the environment variable.
+#[cfg(feature = "server")]
+fn opt(args: &[String], name: &str, env: &str) -> Option<String> {
+    match args.iter().position(|a| a == name) {
+        Some(i) => args.get(i + 1).cloned(),
+        None => std::env::var(env).ok().filter(|v| !v.is_empty()),
+    }
+}
+
+#[cfg(feature = "server")]
+fn serve(args: &[String]) -> ExitCode {
+    let addr = opt(args, "--addr", "FACECORE_ADDR").unwrap_or_else(|| "127.0.0.1:8000".into());
+    let Ok(addr) = addr.parse() else {
+        eprintln!("bad address: {addr} (want HOST:PORT)");
+        return ExitCode::from(2);
+    };
+    let cpus = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let concurrency = match opt(args, "--concurrency", "MAX_CONCURRENCY") {
+        None => cpus,
+        Some(v) => match v.parse::<usize>() {
+            Ok(n) => n.max(1),
+            Err(_) => {
+                eprintln!("bad --concurrency: {v}");
+                return ExitCode::from(2);
+            }
+        },
+    };
+    let t = Instant::now();
+    let engine = match load_engine() {
+        Ok(e) => e,
+        Err(e) => {
+            eprintln!("failed to load models: {e:#}");
+            return ExitCode::FAILURE;
+        }
+    };
+    eprintln!("models loaded in {:.0} ms", t.elapsed().as_secs_f64() * 1000.0);
+    serve::run(engine, serve::Options { addr, concurrency })
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("serve") {
+        #[cfg(feature = "server")]
+        return serve(&args[1..]);
+        #[cfg(not(feature = "server"))]
+        {
+            eprintln!("this build has no server: install with `cargo install facecore --features server`");
+            return ExitCode::from(2);
+        }
+    }
     match run(&args) {
         Ok(Ok(v)) => {
             println!("{}", serde_json::to_string_pretty(&v).unwrap());
